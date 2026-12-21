@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小墨和他的神奇手電筒｜兒童繪本互動導讀器</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts 圓體字：Zen Maru Gothic 與 Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            rounded: ['"Zen Maru Gothic"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            starDark: '#161b33',
+            starMid: '#232946',
+            cream: '#fff9e6',
+            butter: '#ffe8a3',
+            peach: '#ffc8dd',
+            mint: '#cdeac0',
+            lavender: '#e0c3fc',
+            skyMacaron: '#bde0fe',
+            inkText: '#2b2d42',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background: radial-gradient(circle at top, #273059 0%, #161b33 55%, #0f1326 100%);
+      color: #2b2d42;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 閃爍星星動畫 */
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+    .star {
+      position: fixed;
+      background: #fff9c4;
+      border-radius: 50%;
+      pointer-events: none;
+      box-shadow: 0 0 8px rgba(255, 249, 196, 0.8);
+      animation: twinkle infinite ease-in-out;
+      z-index: 0;
+    }
+
+    /* 柔和光暈背景裝飾 */
+    .glow-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.28;
+    }
+
+    /* 頁籤平滑淡入 */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-panel {
+      animation: fadeSlideIn 0.35s ease-out;
+    }
+
+    /* 3D 翻轉閃卡樣式 */
+    .perspective {
+      perspective: 1000px;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-card-front, .flip-card-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.75rem;
+    }
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* 自訂滑桿樣式 */
+    input[type=range].macaron-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #ffe8a3, #ffc8dd, #bde0fe);
+      outline: none;
+    }
+    input[type=range].macaron-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #fff9e6;
+      border: 4px solid #f59e0b;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    }
+
+    /* 紙花畫布固定覆蓋全螢幕 */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="relative pb-16">
+  <!-- 柔和馬卡龍光暈 -->
+  <div class="glow-orb bg-amber-300 w-72 h-72 -top-10 -left-10"></div>
+  <div class="glow-orb bg-pink-300 w-80 h-80 top-1/3 -right-20"></div>
+  <div class="glow-orb bg-purple-300 w-72 h-72 bottom-10 left-1/4"></div>
+
+  <!-- 星空容器 -->
+  <div id="starfield"></div>
+
+  <!-- 紙花彩帶畫布 -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 主內容容器 -->
+  <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+    <!-- 頂部標題與導覽區 -->
+    <header class="text-center mb-6">
+      <div class="inline-flex items-center gap-2 bg-cream/95 text-starDark px-5 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg border-2 border-butter mb-3">
+        <span>✨</span>
+        <span>馬卡龍星空・兒童繪本互動導讀器</span>
+        <span>🔦</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-black text-cream tracking-wide drop-shadow-[0_4px_14px_rgba(255,232,163,0.45)]">
+        小墨和他的神奇手電筒
+      </h1>
+      <p class="text-amber-100/90 mt-2 text-sm sm:text-base font-medium">
+        跟著黑白小貓小墨一起打開手電筒，發現黑夜裡最溫暖的影子魔法！
+      </p>
+    </header>
+
+    <!-- 六大模組分頁導覽列 -->
+    <nav class="bg-white/15 backdrop-blur-md p-2 rounded-3xl border border-white/25 shadow-xl mb-6">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" id="nav-tabs">
+        <button data-tab="book" class="nav-btn active-tab flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-sm font-bold transition-all duration-200 bg-butter text-inkText shadow-md">
+          <span>📖</span><span>靜態繪本</span>
+        </button>
+        <button data-tab="theater" class="nav-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-sm font-bold transition-all duration-200 bg-cream/85 text-inkText hover:bg-peach">
+          <span>🎬</span><span>動畫劇院</span>
+        </button>
+        <button data-tab="game" class="nav-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-sm font-bold transition-all duration-200 bg-cream/85 text-inkText hover:bg-mint">
+          <span>🔦</span><span>影子小遊戲</span>
+        </button>
+        <button data-tab="quiz" class="nav-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-sm font-bold transition-all duration-200 bg-cream/85 text-inkText hover:bg-lavender">
+          <span>❓</span><span>繪本問答</span>
+        </button>
+        <button data-tab="podcast" class="nav-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-sm font-bold transition-all duration-200 bg-cream/85 text-inkText hover:bg-skyMacaron">
+          <span>🎙️</span><span>繪本播客</span>
+        </button>
+        <button data-tab="flashcards" class="nav-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-sm font-bold transition-all duration-200 bg-cream/85 text-inkText hover:bg-peach">
+          <span>🃏</span><span>學習閃卡</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ========== 模組 1：靜態繪本 ========== -->
+    <section id="tab-book" class="tab-panel">
+      <div class="bg-cream rounded-[2rem] shadow-2xl border-4 border-butter p-5 sm:p-8">
+        <!-- 頂部工具列：頁碼與語音朗讀 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="flex items-center gap-2">
+            <span id="page-badge" class="bg-peach text-inkText px-4 py-1.5 rounded-full text-sm font-black shadow-sm">
+              封面
+            </span>
+            <span id="page-counter" class="text-sm font-bold text-slate-500">0 / 10</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-read" onclick="toggleReadAloud()" class="bg-mint hover:bg-emerald-200 text-inkText font-bold px-4 py-2 rounded-full text-sm shadow-sm transition active:scale-95 flex items-center gap-1.5">
+              <span>🔊</span><span id="read-label">朗讀本頁</span>
+            </button>
+            <label class="cursor-pointer bg-lavender hover:bg-purple-200 text-inkText font-bold px-4 py-2 rounded-full text-sm shadow-sm transition active:scale-95 flex items-center gap-1.5">
+              <span>🖼️</span><span>更換本頁圖片</span>
+              <input type="file" id="img-upload-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+            </label>
+          </div>
+        </div>
+
+        <!-- 繪本圖片展示區 -->
+        <div class="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-starMid rounded-3xl overflow-hidden border-4 border-butter/80 shadow-inner flex items-center justify-center mb-6">
+          <img id="book-image" src="cover.jpg.JPG" alt="繪本插圖" class="w-full h-full object-contain bg-starDark hidden" onerror="handleImageError()">
+          <!-- 缺圖時顯示的友善提示卡片 -->
+          <div id="image-fallback" class="text-center p-6 max-w-md">
+            <div class="text-5xl sm:text-6xl mb-3">🌙🐱🔦</div>
+            <p class="text-butter font-black text-lg sm:text-xl mb-1" id="fallback-title">尚未放置插圖</p>
+            <p class="text-slate-200 text-sm sm:text-base leading-relaxed" id="fallback-hint">
+              請將 <code class="bg-white/15 px-2 py-0.5 rounded text-amber-200">cover.jpg.JPG</code> 上傳到與 index.html 同一層資料夾，或點擊上方「更換本頁圖片」即時預覽！
+            </p>
+          </div>
+        </div>
+
+        <!-- 繪本內文區 -->
+        <div id="story-text-box" class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-butter/80 shadow-sm min-h-[110px] flex items-center justify-center">
+          <p id="story-text" class="text-lg sm:text-xl leading-relaxed font-medium text-inkText text-center">
+            《小墨和他的神奇手電筒》
+          </p>
+        </div>
+
+        <!-- 翻頁控制列與快速頁碼跳轉 -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
+          <div class="flex items-center gap-3 w-full sm:w-auto justify-center">
+            <button onclick="changePage(-1)" id="btn-prev" class="bg-skyMacaron hover:bg-blue-200 disabled:opacity-40 text-inkText font-black px-5 py-2.5 rounded-full shadow-sm transition active:scale-95">
+              ← 上一頁
+            </button>
+            <button onclick="changePage(1)" id="btn-next" class="bg-butter hover:bg-amber-300 disabled:opacity-40 text-inkText font-black px-5 py-2.5 rounded-full shadow-sm transition active:scale-95">
+              下一頁 →
+            </button>
+          </div>
+          <div class="flex flex-wrap justify-center gap-1.5" id="page-dots"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 模組 2：繪本動畫劇院（已嵌入 YouTube 影片） ========== -->
+    <section id="tab-theater" class="tab-panel hidden">
+      <div class="bg-cream rounded-[2rem] shadow-2xl border-4 border-peach p-5 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-2xl font-black text-inkText flex items-center gap-2">
+              <span>🎬</span><span>星空繪本動畫劇院</span>
+            </h2>
+            <p class="text-sm text-slate-500 mt-1">點擊下方播放鍵，即可觀賞《小墨和他的神奇手電筒》完整動畫！</p>
+          </div>
+          <a href="https://youtu.be/84vp55oywvE" target="_blank" rel="noopener noreferrer"
+             class="bg-peach hover:bg-pink-200 text-inkText font-black px-5 py-2.5 rounded-full text-sm shadow-md transition active:scale-95 flex items-center gap-2">
+            <span>📺</span><span>在 YouTube 開啟</span>
+          </a>
+        </div>
+
+        <!-- 星空電影院外框 -->
+        <div class="bg-starDark p-3 sm:p-5 rounded-[2rem] border-4 border-butter shadow-inner">
+          <div class="flex items-center justify-between px-3 pb-2 text-xs text-butter/90 font-bold">
+            <span>⭐ NOW PLAYING</span>
+            <span>小墨和他的神奇手電筒（2 分 06 秒）</span>
+          </div>
+          <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black shadow-lg">
+            <iframe
+              class="w-full h-full"
+              src="https://www.youtube.com/embed/84vp55oywvE"
+              title="小墨和他的神奇手電筒 繪本動畫"
+              frameborder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen>
+            </iframe>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 text-center mt-3">
+          若瀏覽器無法顯示嵌入播放器，請點選右上角「在 YouTube 開啟」直接觀看。
+        </p>
+      </div>
+    </section>
+
+    <!-- ========== 模組 3：影子小遊戲 ========== -->
+    <section id="tab-game" class="tab-panel hidden">
+      <div class="space-y-6">
+        <!-- 第一關：手電筒距離與影子大小 -->
+        <div class="bg-cream rounded-[2rem] shadow-2xl border-4 border-mint p-5 sm:p-8">
+          <h2 class="text-2xl font-black text-inkText flex items-center gap-2 mb-1">
+            <span>🔦</span><span>第一關：手電筒距離與影子大小</span>
+          </h2>
+          <p class="text-sm text-slate-600 mb-5">左右拖曳滑桿，看看手電筒靠近或遠離小貓時，牆壁上的影子會有什麼神奇變化？</p>
+
+          <!-- 互動實驗舞台 -->
+          <div class="relative bg-starDark rounded-3xl p-5 sm:p-8 border-4 border-butter/80 overflow-hidden h-56 sm:h-64 flex items-center justify-between">
+            <!-- 光束視覺效果 -->
+            <div id="light-beam" class="absolute inset-y-4 right-4 pointer-events-none transition-all duration-150"
+                 style="background: linear-gradient(90deg, rgba(255,232,163,0.45), rgba(255,232,163,0.08)); clip-path: polygon(10% 42%, 100% 10%, 100% 90%, 10% 58%); left: 15%;"></div>
+
+            <!-- 左側：手電筒 -->
+            <div id="flashlight-actor" class="relative z-10 text-4xl sm:text-5xl transition-all duration-150" style="transform: translateX(20px);">
+              🔦
+            </div>
+
+            <!-- 中間：小物件（小貓） -->
+            <div class="relative z-10 text-4xl sm:text-5xl select-none">
+              🐱
+            </div>
+
+            <!-- 右側：牆壁與影子 -->
+            <div class="relative z-10 w-24 sm:w-32 h-full bg-cream/95 rounded-2xl border-l-4 border-butter flex items-center justify-center overflow-hidden shadow-inner">
+              <svg id="shadow-svg" viewBox="0 0 100 100" class="w-16 h-16 transition-transform duration-150" style="transform: scale(1.2);">
+                <path d="M25,45 L20,20 L40,33 Q50,30 60,33 L80,20 L75,45 Q82,62 68,75 Q50,86 32,75 Q18,62 25,45 Z" fill="#161b33" opacity="0.9"/>
+                <circle cx="38" cy="52" r="4" fill="#fff9e6"/>
+                <circle cx="62" cy="52" r="4" fill="#fff9e6"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 控制滑桿與科普說明 -->
+          <div class="mt-5 bg-white rounded-2xl p-4 border-2 border-mint">
+            <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-600 mb-2">
+              <span>遠離小貓（影子變小）</span>
+              <span id="distance-label" class="text-amber-600 font-black">距離：適中</span>
+              <span>靠近小貓（影子變大）</span>
+            </div>
+            <input type="range" id="distance-slider" min="1" max="100" value="50" class="macaron-slider w-full" oninput="updateShadowLab(this.value)">
+            <p id="shadow-fact" class="mt-3 text-sm text-inkText font-medium bg-butter/40 rounded-xl px-4 py-2.5">
+              💡 小發現：光源越<strong>靠近</strong>物體，擋住的光線角度越大，牆上的影子就會變越<strong>大</strong>喔！
+            </p>
+          </div>
+        </div>
+
+        <!-- 第二關：猜猜這是誰的影子？ -->
+        <div class="bg-cream rounded-[2rem] shadow-2xl border-4 border-skyMacaron p-5 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 class="text-2xl font-black text-inkText flex items-center gap-2">
+              <span>🕵️</span><span>第二關：猜猜這是誰的影子？</span>
+            </h2>
+            <span id="match-score" class="bg-skyMacaron text-inkText font-black px-4 py-1.5 rounded-full text-sm">
+              得分：0 / 4
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="bg-starDark rounded-3xl p-6 border-4 border-butter flex flex-col items-center justify-center min-h-[220px]">
+              <div id="silhouette-display" class="w-36 h-36 bg-cream rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(255,232,163,0.45)] p-4"></div>
+              <p id="match-feedback" class="text-butter font-bold mt-4 text-center text-sm sm:text-base min-h-[1.5rem]">
+                仔細看看這個黑黑的影子，猜猜牠是誰呢？
+              </p>
+            </div>
+
+            <div class="space-y-3">
+              <div class="grid grid-cols-2 gap-3" id="match-options"></div>
+              <button onclick="resetMatchGame()" class="w-full bg-butter hover:bg-amber-300 text-inkText font-black py-2.5 rounded-2xl shadow-sm transition active:scale-95">
+                🔄 重新玩一次
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 模組 4：繪本問答 ========== -->
+    <section id="tab-quiz" class="tab-panel hidden">
+      <div class="bg-cream rounded-[2rem] shadow-2xl border-4 border-lavender p-5 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div>
+            <h2 class="text-2xl font-black text-inkText flex items-center gap-2">
+              <span>❓</span><span>繪本知識大挑戰</span>
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">答對會噴發彩色紙花彩帶，還有可愛的掌聲歡呼音效喔！</p>
+          </div>
+          <button id="btn-sound-toggle" onclick="toggleSound()" class="bg-lavender hover:bg-purple-200 text-inkText font-bold px-4 py-2 rounded-full text-sm shadow-sm transition active:scale-95 flex items-center gap-1.5">
+            <span id="sound-icon">🔊</span><span id="sound-label">音效：開</span>
+          </button>
+        </div>
+
+        <div id="quiz-container" class="space-y-5"></div>
+
+        <div class="mt-7 text-center">
+          <button onclick="submitQuiz()" class="bg-peach hover:bg-pink-300 text-inkText font-black text-lg px-8 py-3 rounded-full shadow-lg border-2 border-white transition active:scale-95">
+            🎉 批改成績領取彩帶！
+          </button>
+          <div id="quiz-result" class="mt-4 hidden bg-white rounded-3xl p-5 border-4 border-butter shadow-md inline-block max-w-md w-full">
+            <p id="quiz-score-text" class="text-2xl font-black text-inkText"></p>
+            <p id="quiz-comment" class="text-slate-600 font-medium mt-1"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 模組 5：繪本播客 ========== -->
+    <section id="tab-podcast" class="tab-panel hidden">
+      <div class="bg-cream rounded-[2rem] shadow-2xl border-4 border-skyMacaron p-6 sm:p-10 text-center">
+        <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-starDark text-5xl shadow-xl border-4 border-butter mb-5">
+          🎙️
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-inkText mb-3">《小墨和他的神奇手電筒》繪本播客</h2>
+        <p class="text-slate-600 max-w-xl mx-auto leading-relaxed mb-6">
+          想用「聽」的方式重溫小墨、小兔兔和小松鼠的冒險嗎？戴上耳機或和家人一起播放我們的 AI 導讀播客，聊聊黑夜與影子的神奇魔法吧！
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto mb-8 text-left">
+          <div class="bg-white rounded-2xl p-4 border-2 border-butter">
+            <div class="text-2xl mb-1">🌙</div>
+            <div class="font-bold text-inkText text-sm">睡前陪伴</div>
+            <div class="text-xs text-slate-500 mt-1">溫柔語氣陪伴孩子安心入睡</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border-2 border-peach">
+            <div class="text-2xl mb-1">💡</div>
+            <div class="font-bold text-inkText text-sm">親子共讀延伸</div>
+            <div class="text-xs text-slate-500 mt-1">討論故事裡克服害怕的小勇氣</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border-2 border-mint">
+            <div class="text-2xl mb-1">🎧</div>
+            <div class="font-bold text-inkText text-sm">隨時隨地收聽</div>
+            <div class="text-xs text-slate-500 mt-1">支援手機與平板跨裝置播放</div>
+          </div>
+        </div>
+
+        <a href="https://notebooklm.link.google/UQr9ZJBwDAk3" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-2 bg-skyMacaron hover:bg-blue-200 text-inkText font-black text-lg px-8 py-3.5 rounded-full shadow-lg border-2 border-white transition active:scale-95">
+          <span>▶️</span><span>前往收聽繪本播客（新分頁開啟）</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ========== 模組 6：學習閃卡 ========== -->
+    <section id="tab-flashcards" class="tab-panel hidden">
+      <div class="bg-cream rounded-[2rem] shadow-2xl border-4 border-peach p-5 sm:p-8">
+        <div class="text-center mb-6">
+          <h2 class="text-2xl sm:text-3xl font-black text-inkText flex items-center justify-center gap-2">
+            <span>🃏</span><span>互動學習閃卡</span>
+          </h2>
+          <p class="text-sm text-slate-600 mt-1">點擊任意一張卡片，就能翻面看到背面的解答與小知識喔！</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-8">
+          <div class="flip-card perspective h-52 cursor-pointer" onclick="this.classList.toggle('flipped')">
+            <div class="flip-card-inner">
+              <div class="flip-card-front bg-butter border-4 border-white shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <span class="text-4xl mb-2">✨</span>
+                <span class="text-xs font-black bg-white/80 px-3 py-0.5 rounded-full mb-2">卡片 1・影子原理</span>
+                <h3 class="text-xl font-black text-inkText">影子是怎麼形成的呢？</h3>
+              </div>
+              <div class="flip-card-back bg-white border-4 border-butter shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <p class="text-base font-bold text-inkText leading-relaxed">
+                  只要有<strong>「光」</strong>和<strong>「擋住光的物體」</strong>，在背光的地方就會出現黑黑的影子喔！
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card perspective h-52 cursor-pointer" onclick="this.classList.toggle('flipped')">
+            <div class="flip-card-inner">
+              <div class="flip-card-front bg-mint border-4 border-white shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <span class="text-4xl mb-2">🔦</span>
+                <span class="text-xs font-black bg-white/80 px-3 py-0.5 rounded-full mb-2">卡片 2・距離魔法</span>
+                <h3 class="text-xl font-black text-inkText">手電筒靠近物體時，影子會變大還是變小？</h3>
+              </div>
+              <div class="flip-card-back bg-white border-4 border-mint shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <p class="text-base font-bold text-inkText leading-relaxed">
+                  手電筒越<strong>靠近</strong>物體，影子會<strong>變大</strong>；手電筒拿<strong>遠</strong>一點，影子就會<strong>變小</strong>！
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card perspective h-52 cursor-pointer" onclick="this.classList.toggle('flipped')">
+            <div class="flip-card-inner">
+              <div class="flip-card-front bg-peach border-4 border-white shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <span class="text-4xl mb-2">🐾</span>
+                <span class="text-xs font-black bg-white/80 px-3 py-0.5 rounded-full mb-2">卡片 3・故事好朋友</span>
+                <h3 class="text-xl font-black text-inkText">故事裡有哪些小動物一起玩影子遊戲？</h3>
+              </div>
+              <div class="flip-card-back bg-white border-4 border-peach shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <p class="text-base font-bold text-inkText leading-relaxed">
+                  有黑白小貓<strong>小墨</strong>、抱著大皮球的<strong>小兔兔</strong>，以及勇敢起來的<strong>小松鼠</strong>，一共三位好朋友！
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card perspective h-52 cursor-pointer" onclick="this.classList.toggle('flipped')">
+            <div class="flip-card-inner">
+              <div class="flip-card-front bg-lavender border-4 border-white shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <span class="text-4xl mb-2">🌙</span>
+                <span class="text-xs font-black bg-white/80 px-3 py-0.5 rounded-full mb-2">卡片 4・心情小發現</span>
+                <h3 class="text-xl font-black text-inkText">小墨最後對「黑色與白色」有什麼想法？</h3>
+              </div>
+              <div class="flip-card-back bg-white border-4 border-lavender shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <p class="text-base font-bold text-inkText leading-relaxed">
+                  黑色與白色一點也不單調，<strong>黑夜配上燈光</strong>，能變出最有趣、最溫暖的遊戲！
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-center">
+          <a href="https://notebooklm.link.google/dAyVqUw5esqm" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-2 bg-lavender hover:bg-purple-200 text-inkText font-black text-base sm:text-lg px-7 py-3 rounded-full shadow-lg border-2 border-white transition active:scale-95">
+            <span>🔗</span><span>開啟 NotebookLM 完整學習閃卡（新分頁開啟）</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-amber-100/70 text-xs mt-8">
+      《小墨和他的神奇手電筒》互動導讀器 ・ 願每個孩子都能在黑夜裡發現屬於自己的光
+    </footer>
+  </div>
+
+  <script>
+    // ========= 1. 產生閃爍星空背景 =========
+    function initStarfield() {
+      const container = document.getElementById('starfield');
+      const count = 48;
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        const size = Math.random() * 3.5 + 1.5;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.left = `${Math.random() * 100}vw`;
+        star.style.top = `${Math.random() * 100}vh`;
+        star.style.animationDuration = `${Math.random() * 3 + 2}s`;
+        star.style.animationDelay = `${Math.random() * 4}s`;
+        container.appendChild(star);
+      }
+    }
+
+    // ========= 2. 分頁切換邏輯 =========
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        navButtons.forEach(b => {
+          b.classList.remove('bg-butter', 'shadow-md', 'active-tab');
+          b.classList.add('bg-cream/85');
+        });
+        btn.classList.remove('bg-cream/85');
+        btn.classList.add('bg-butter', 'shadow-md', 'active-tab');
+
+        tabPanels.forEach(panel => panel.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+        stopReadAloud();
+      });
+    });
+
+    // ========= 3. 靜態繪本資料與功能（已對齊 GitHub 根目錄 .jpg.JPG 檔名） =========
+    const bookPages = [
+      { label: '封面', image: 'cover.jpg.JPG', text: '' },
+      { label: '第 1 頁', image: 'page-01.jpg.JPG', text: '太陽公公回家了，天空變成了深藍色。小墨是一隻黑白相間的小貓，牠坐在窗邊看著黑漆漆的森林。黑黑的樹影在風中晃動，發出「呼——呼——」的聲音。小墨抱緊了自己的尾巴，輕聲說：「黑夜裡黑漆漆的，有點讓人害怕呢……」' },
+      { label: '第 2 頁', image: 'page-02.jpg.JPG', text: '咔嗒！小墨在桌上找到了一支黑白相間的手電筒。牠按下了開關，一束黃澄澄的光線立刻照亮了牆壁！小墨把小手擺在手電筒前面，牆壁上立刻出現了一隻小貓爪的黑影子。「哇！只要有光，黑黑的影子就會出現耶！」小墨眼睛亮了起來。' },
+      { label: '第 3 頁', image: 'page-03.jpg.JPG', text: '小墨拿著手電筒走進客廳。突然，牆壁上出現了一個好大好大的影子！有長長的耳朵，還有圓圓的大肚子，正在微微抖動著。小墨張大眼睛，驚訝地停下了腳步。' },
+      { label: '第 4 頁', image: 'page-04.jpg.JPG', text: '小墨鼓起勇氣，把手電筒往前一照。原來不是怪獸！是小兔兔正抱著一顆圓圓的大皮球呢！小兔兔笑著說：「小墨，你看！皮球和我的耳朵，在牆上變成了大影子！」小墨鬆了一口氣，高興地笑了起來。' },
+      { label: '第 5 頁', image: 'page-05.jpg.JPG', text: '一開始，牠們聽見「沙沙沙」的聲音從沙發後面傳來。牆上出現了一個巨大的怪物影子，爪子張得好大好大！躲在沙發後面的小松鼠捂著眼睛哭著說：「嗚嗚……有大怪物！我不敢出去！」' },
+      { label: '第 6 頁', image: 'page-06.jpg.JPG', text: '小墨沒有逃跑，牠拿著手電筒靠近小松鼠。小墨溫柔地說：「別害怕，你看！不是怪物，這是你的小手呀！」小墨把手電筒拿遠一點，牆上的影子瞬間變小了；再把手電筒靠近小松鼠，影子又瞬間變大了！' },
+      { label: '第 7 頁', image: 'page-07.jpg.JPG', text: '小松鼠擦乾眼淚，試著把兩隻小手交叉。在光的照射下，牆上居然出現了一隻飛翔的小鳥影子！「接著，我們把手指張開，變成了樹枝！」小墨也加入遊戲。小松鼠驚喜地喊：「原來影子是我們可以控制的魔法！」' },
+      { label: '第 8 頁', image: 'page-08.jpg.JPG', text: '三隻小動物開始在客廳裡玩起了影子遊戲。首先，小兔兔做出了跳躍的小兔影子；接著，小松鼠做出了揮手的小熊影子；最後，小墨站得高高的，投射出一個酷酷的黑貓勇士影子！' },
+      { label: '第 9 頁', image: 'page-09.jpg.JPG', text: '房間裡雖然沒有開大燈，但手電筒的光讓牆壁變成了最棒的舞台。小墨看著自己身上黑黑白白的毛，又看看牆上黑黑的影子與白白的光。牠高興地想：「黑色與白色一點也不單調，黑夜配上燈光，能變出最有趣的遊戲！」' },
+      { label: '第 10 頁', image: 'page-10.jpg.JPG', text: '玩累了，小貓小墨、小兔兔和小松鼠一起蜷縮在軟綿綿的毯子上。小墨輕輕關上手電筒：咔嗒。房間變暗了，但大家的心裡都暖洋洋的。「晚安，黑夜；晚安，神奇的影子。」小墨帶著甜甜的微笑，進入了夢鄉。' }
+    ];
+
+    let currentPage = 0;
+    const customImages = {};
+    let isSpeaking = false;
+
+    function renderBookPage() {
+      const page = bookPages[currentPage];
+      document.getElementById('page-badge').textContent = page.label;
+      document.getElementById('page-counter').textContent = `${currentPage} / 10`;
+
+      const textEl = document.getElementById('story-text');
+      if (currentPage === 0) {
+        textEl.innerHTML = '<span class="font-black text-2xl text-inkText">《小墨和他的神奇手電筒》</span><br><span class="text-sm text-slate-400">點擊「下一頁」開始閱讀故事！</span>';
+      } else {
+        textEl.textContent = page.text;
+      }
+
+      const imgEl = document.getElementById('book-image');
+      const fallback = document.getElementById('image-fallback');
+      const src = customImages[currentPage] || page.image;
+      imgEl.classList.remove('hidden');
+      fallback.classList.add('hidden');
+      imgEl.src = src;
+
+      document.getElementById('btn-prev').disabled = currentPage === 0;
+      document.getElementById('btn-next').disabled = currentPage === bookPages.length - 1;
+
+      const dots = document.getElementById('page-dots');
+      dots.innerHTML = '';
+      bookPages.forEach((p, idx) => {
+        const dot = document.createElement('button');
+        dot.textContent = idx === 0 ? '封' : idx;
+        dot.className = idx === currentPage
+          ? 'w-8 h-8 rounded-full text-xs font-black bg-starDark text-butter shadow-md'
+          : 'w-8 h-8 rounded-full text-xs font-bold bg-butter/50 hover:bg-butter text-inkText transition';
+        dot.onclick = () => {
+          stopReadAloud();
+          currentPage = idx;
+          renderBookPage();
+        };
+        dots.appendChild(dot);
+      });
+    }
+
+    function handleImageError() {
+      const page = bookPages[currentPage];
+      document.getElementById('book-image').classList.add('hidden');
+      const fallback = document.getElementById('image-fallback');
+      fallback.classList.remove('hidden');
+      document.getElementById('fallback-title').textContent = `尚未找到「${page.label}」插圖`;
+      document.getElementById('fallback-hint').innerHTML = `請確認 <code class="bg-white/15 px-2 py-0.5 rounded text-amber-200">${page.image}</code> 已上傳至 GitHub 儲存庫同一層，或點擊上方「更換本頁圖片」即時預覽！`;
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      customImages[currentPage] = url;
+      renderBookPage();
+      event.target.value = '';
+    }
+
+    function changePage(delta) {
+      const next = currentPage + delta;
+      if (next >= 0 && next < bookPages.length) {
+        stopReadAloud();
+        currentPage = next;
+        renderBookPage();
+      }
+    }
+
+    function toggleReadAloud() {
+      if (!('speechSynthesis' in window)) return;
+      if (isSpeaking) {
+        stopReadAloud();
+        return;
+      }
+      const text = currentPage === 0 ? '小墨和他的神奇手電筒' : bookPages[currentPage].text;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-TW';
+      utter.rate = 0.92;
+      utter.pitch = 1.05;
+      utter.onend = () => stopReadAloud();
+      utter.onerror = () => stopReadAloud();
+      isSpeaking = true;
+      document.getElementById('read-label').textContent = '停止朗讀';
+      window.speechSynthesis.speak(utter);
+    }
+
+    function stopReadAloud() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      isSpeaking = false;
+      const label = document.getElementById('read-label');
+      if (label) label.textContent = '朗讀本頁';
+    }
+
+    // ========= 4. 影子小遊戲 =========
+    function updateShadowLab(val) {
+      const v = Number(val);
+      const flashlight = document.getElementById('flashlight-actor');
+      const shadowSvg = document.getElementById('shadow-svg');
+      const lightBeam = document.getElementById('light-beam');
+      const distLabel = document.getElementById('distance-label');
+      const fact = document.getElementById('shadow-fact');
+
+      const shiftX = (v / 100) * 90;
+      const scale = 0.65 + (v / 100) * 1.15;
+      flashlight.style.transform = `translateX(${shiftX}px)`;
+      shadowSvg.style.transform = `scale(${scale.toFixed(2)})`;
+      lightBeam.style.left = `${8 + (v / 100) * 26}%`;
+
+      if (v > 70) {
+        distLabel.textContent = '距離：好近！';
+        fact.innerHTML = '✨ 哇！手電筒<strong>靠得好近</strong>，牆上的小貓影子變<strong>好大好大</strong>！';
+      } else if (v < 30) {
+        distLabel.textContent = '距離：好遠！';
+        fact.innerHTML = '🔍 手電筒拿得<strong>比較遠</strong>，牆上的小貓影子變<strong>小小一隻</strong>囉！';
+      } else {
+        distLabel.textContent = '距離：適中';
+        fact.innerHTML = '💡 小發現：光源越<strong>靠近</strong>物體，擋住的光線角度越大，牆上的影子就會變越<strong>大</strong>喔！';
+      }
+    }
+
+    const silhouetteData = [
+      { id: 'rabbit', name: '小兔兔', emoji: '🐰', svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><ellipse cx="38" cy="25" rx="8" ry="22" fill="#161b33"/><ellipse cx="62" cy="25" rx="8" ry="22" fill="#161b33"/><circle cx="50" cy="58" r="24" fill="#161b33"/></svg>` },
+      { id: 'bird', name: '小鳥', emoji: '🐦', svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M10,55 Q30,20 50,48 Q70,20 90,55 Q65,48 50,70 Q35,48 10,55 Z" fill="#161b33"/></svg>` },
+      { id: 'cat', name: '小墨（小貓）', emoji: '🐱', svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M25,45 L20,18 L42,32 Q50,29 58,32 L80,18 L75,45 Q84,65 68,78 Q50,88 32,78 Q16,65 25,45 Z" fill="#161b33"/></svg>` },
+      { id: 'bear', name: '小熊', emoji: '🐻', svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="28" cy="30" r="13" fill="#161b33"/><circle cx="72" cy="30" r="13" fill="#161b33"/><circle cx="50" cy="56" r="28" fill="#161b33"/></svg>` }
+    ];
+
+    let matchIndex = 0;
+    let matchScore = 0;
+
+    function renderMatchQuestion() {
+      const target = silhouetteData[matchIndex];
+      document.getElementById('silhouette-display').innerHTML = target.svg;
+      document.getElementById('match-score').textContent = `得分：${matchScore} / ${silhouetteData.length}`;
+
+      const optionsBox = document.getElementById('match-options');
+      optionsBox.innerHTML = '';
+      silhouetteData.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'bg-white hover:bg-butter border-2 border-skyMacaron rounded-2xl py-4 px-3 font-black text-inkText shadow-sm transition active:scale-95 flex flex-col items-center gap-1';
+        btn.innerHTML = `<span class="text-3xl">${item.emoji}</span><span>${item.name}</span>`;
+        btn.onclick = () => checkMatchAnswer(item.id);
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    function checkMatchAnswer(chosenId) {
+      const target = silhouetteData[matchIndex];
+      const fb = document.getElementById('match-feedback');
+      if (chosenId === target.id) {
+        matchScore++;
+        fb.textContent = `🎉 答對了！這就是可愛的「${target.name}」！`;
+        playApplauseSound();
+        launchConfetti(45);
+        if (matchIndex < silhouetteData.length - 1) {
+          matchIndex++;
+          setTimeout(renderMatchQuestion, 900);
+        } else {
+          document.getElementById('match-score').textContent = `得分：${matchScore} / ${silhouetteData.length}`;
+          fb.textContent = `🌟 太棒了！你全部猜完了，總共答對 ${matchScore} 題！`;
+        }
+      } else {
+        fb.textContent = '再仔細看看耳朵或翅膀的形狀，再試一次喔！';
+      }
+    }
+
+    function resetMatchGame() {
+      matchIndex = 0;
+      matchScore = 0;
+      document.getElementById('match-feedback').textContent = '仔細看看這個黑黑的影子，猜猜牠是誰呢？';
+      renderMatchQuestion();
+    }
+
+    // ========= 5. 繪本問答、紙花動畫與 Web Audio 拍手音效 =========
+    const quizData = [
+      { q: '1. 小墨是一隻什麼顏色的小貓？', options: ['全白色', '黑白相間', '橘色條紋', '棕色斑點'], answer: 1 },
+      { q: '2. 第 4 頁中，客廳牆上長長耳朵和圓圓大肚子的大影子，原來是誰？', options: ['小兔兔抱著大皮球', '大怪獸', '小松鼠', '大黑熊'], answer: 0 },
+      { q: '3. 小墨把手電筒「拿遠一點」時，牆上的影子會怎麼變化？', options: ['變得更大', '瞬間變小', '變成彩色', '完全消失不見'], answer: 1 },
+      { q: '4. 小松鼠把兩隻小手交叉放在光線前，牆上出現了什麼影子？', options: ['跳躍的小兔', '飛翔的小鳥', '黑貓勇士', '大房子'], answer: 1 },
+      { q: '5. 故事最後，小墨覺得黑夜配上燈光怎麼樣？', options: ['還是很無聊', '讓人更害怕', '能變出最有趣的遊戲', '應該立刻開大燈'], answer: 2 }
+    ];
+
+    function renderQuiz() {
+      const box = document.getElementById('quiz-container');
+      box.innerHTML = '';
+      quizData.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-3xl p-5 border-2 border-lavender/80 shadow-sm';
+        let optsHtml = item.options.map((opt, oIdx) => `
+          <label class="flex items-center gap-2.5 p-3 rounded-2xl border-2 border-slate-100 hover:bg-lavender/25 cursor-pointer transition">
+            <input type="radio" name="q${idx}" value="${oIdx}" class="w-4 h-4 accent-purple-500">
+            <span class="font-medium text-inkText text-sm sm:text-base">${opt}</span>
+          </label>
+        `).join('');
+        card.innerHTML = `
+          <h3 class="font-black text-inkText text-base sm:text-lg mb-3">${item.q}</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${optsHtml}</div>
+        `;
+        box.appendChild(card);
+      });
+    }
+
+    function submitQuiz() {
+      let score = 0;
+      quizData.forEach((item, idx) => {
+        const selected = document.querySelector(`input[name="q${idx}"]:checked`);
+        if (selected && Number(selected.value) === item.answer) score++;
+      });
+
+      const resultBox = document.getElementById('quiz-result');
+      const scoreText = document.getElementById('quiz-score-text');
+      const comment = document.getElementById('quiz-comment');
+      resultBox.classList.remove('hidden');
+      scoreText.textContent = `你的得分：${score} / ${quizData.length} 題`;
+
+      if (score >= 4) {
+        comment.textContent = '太厲害了！你是《小墨和他的神奇手電筒》超級小達人！🎉';
+        launchConfetti(140);
+        playApplauseSound();
+      } else {
+        comment.textContent = '很棒的嘗試！再翻翻靜態繪本，下次一定能拿滿分喔！💪';
+        launchConfetti(40);
+      }
+    }
+
+    let soundEnabled = true;
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('sound-label').textContent = soundEnabled ? '音效：開' : '音效：關';
+    }
+
+    function playApplauseSound() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        for (let i = 0; i < 10; i++) {
+          const start = now + i * 0.08 + Math.random() * 0.03;
+          const bufferSize = ctx.sampleRate * 0.06;
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let j = 0; j < bufferSize; j++) {
+            data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufferSize * 0.35));
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1100 + Math.random() * 900;
+          filter.Q.value = 1.2;
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.18, start);
+          gain.gain.exponentialRampToValueAtTime(0.01, start + 0.06);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start(start);
+        }
+
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+          gain.gain.setValueAtTime(0.12, now + idx * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.46);
+        });
+      } catch (e) {}
+    }
+
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+
+    function launchConfetti(count = 100) {
+      resizeConfetti();
+      const colors = ['#ffe8a3', '#ffc8dd', '#cdeac0', '#e0c3fc', '#bde0fe', '#ff9f1c'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+          y: confettiCanvas.height * 0.25,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -Math.random() * 12 - 4,
+          size: Math.random() * 8 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 1
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles = confettiParticles.filter(p => p.life > 0);
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.32;
+        p.rotation += p.vRot;
+        p.life -= 0.008;
+
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rotation * Math.PI / 180);
+        cCtx.globalAlpha = Math.max(p.life, 0);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        cCtx.restore();
+      });
+
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    window.onload = () => {
+      initStarfield();
+      renderBookPage();
+      renderMatchQuestion();
+      renderQuiz();
+      resizeConfetti();
+    };
+  </script>
+</body>
+</html>
